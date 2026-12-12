@@ -13,7 +13,7 @@ all rule modules except:
 
 1. Identify the configured source scope, exclusions, and migration baseline.
 2. Locate the root README and package README files.
-3. Inspect applicable source comments and TSDoc blocks.
+3. Inspect applicable source comments and signatures for each language in scope.
 4. If the scope includes a Git range, compare changed code with changed signatures.
 5. Inspect each reported naming problem in its domain context.
 6. Compare each finding with the applicable rule.

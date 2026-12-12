@@ -5,7 +5,7 @@
 Use `AGENTS.md` for agent workflows, validation commands, repository conventions, and
 Semark responsibilities. Do not use it as the primary architecture document.
 
-Tell agents in `AGENTS.md` to load `semark-protocol` before they change TypeScript
+Tell agents in `AGENTS.md` to load `semark-protocol` before they change source
 comments. Prohibit source comments except Semark signatures and approved directives.
 Include the configured Semark check command.
 

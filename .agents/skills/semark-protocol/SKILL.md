@@ -1,6 +1,6 @@
 ---
 name: semark-protocol
-description: Use when a TypeScript repository task requires Semark Protocol. Apply it to installation, configuration, compliance audits, signatures, or protocol questions.
+description: Use when a TypeScript or Wicked Engine project requires Semark Protocol. Apply it to installation, configuration, compliance audits, signatures, or protocol questions.
 ---
 
 # Semark Protocol
