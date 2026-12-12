@@ -185,3 +185,62 @@ test("preserves Lua shebangs and checks macro comments and conditional shader en
   assert.equal(result.stderr.match(/COMMENT_UNAUTHORIZED/gu)?.length, 1, result.stderr);
   assert.equal(result.stderr.match(/METHOD_SIGNATURE_MISSING/gu)?.length, 2, result.stderr);
 });
+
+test("recognizes bracket and decorated block directives before signatures", async (t) => {
+  const result = await check(
+    t,
+    {
+      "CMakeLists.txt": "#[[SPDX-License-Identifier: MIT]]\n" + header("##"),
+      "config.cmake": "#[=[\n@generated\n]=]\nmessage(hello)",
+      "license.h": "/*\n * SPDX-License-Identifier: MIT\n */\n" + header(),
+      "generated.cpp": "/**\n * @generated\n */\nvoid f() {}",
+    },
+    ".",
+  );
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("checks generic lambdas, Objective-C blocks and conditional patch inputs", async (t) => {
+  const result = await check(
+    t,
+    {
+      "generic.cpp":
+        header() +
+        doc(
+          "",
+          "Updates a scene.",
+          "",
+          "@typeParam T - The scene type.",
+          "@param scene - The scene to update.",
+        ) +
+        "auto update = []<typename T>(T scene) {};",
+      "block.m": native + "void (^update)(int) = ^(int scene) {};",
+      "literal.mm":
+        native + 'void update(int scene) { auto s = R"tag(\n// literal\n/* literal */\n)tag"; }',
+      "patch.hlsl":
+        header() +
+        "#ifdef DEPTH\n" +
+        method() +
+        "void main(InputPatch<Vertex, 3> scene)\n#else\n" +
+        method() +
+        "float4 main(InputPatch<Vertex, 3> scene) : SV_Target\n#endif\n{}",
+    },
+    ".",
+  );
+  assert.equal(result.status, 0, result.stderr);
+});
+
+test("requires block signatures and preserves real comments after raw strings", async (t) => {
+  const result = await check(
+    t,
+    {
+      "block.mm": header() + "void (^update)(int) = ^(int scene) {};",
+      "literal.mm": header() + 'auto s = R"xx(\n// literal\n)xx";\n// note',
+    },
+    ".",
+  );
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /block\.mm:\d+:1 METHOD_SIGNATURE_MISSING/u);
+  assert.equal(result.stderr.match(/COMMENT_UNAUTHORIZED/gu)?.length, 1, result.stderr);
+  assert.match(result.stderr, /literal\.mm:\d+:1 COMMENT_UNAUTHORIZED/u);
+});

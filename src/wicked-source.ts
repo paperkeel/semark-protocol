@@ -127,7 +127,9 @@ function countParameters(list: Node | null | undefined): number {
 function callableFor(node: Node, grammar: string): Callable | null {
   let anchor = node;
   let parameters = node.childForFieldName("parameters");
-  let generics = countParameters(node.childForFieldName("type_parameters"));
+  let generics = countParameters(
+    node.childForFieldName("type_parameters") ?? node.childForFieldName("template_parameters"),
+  );
   if (node.type === "method_definition") {
     return {
       start: node.startIndex,
@@ -135,7 +137,10 @@ function callableFor(node: Node, grammar: string): Callable | null {
       generics,
     };
   }
-  if (grammar === "lua") {
+  if (node.type === "block_literal") {
+    parameters = node.namedChildren.find((child) => child?.type === "parameter_list") ?? null;
+    if (node.parent?.type === "init_declarator") anchor = node.parent.parent ?? node;
+  } else if (grammar === "lua") {
     const assignment = node.parent?.parent;
     if (node.parent?.type === "field") anchor = node.parent;
     if (assignment?.type === "assignment_statement") {
@@ -175,9 +180,14 @@ function callableFor(node: Node, grammar: string): Callable | null {
  *
  * @param source - The original text or an offset-preserving shader projection.
  * @param grammar - The grammar name in the WebAssembly package.
+ * @param rawStrings - Optional C++ string ranges to hide from the Objective-C grammar.
  * @returns The source comments and implemented callables.
  */
-async function parseTree(source: string, grammar: string): Promise<Source> {
+async function parseTree(
+  source: string,
+  grammar: string,
+  rawStrings?: SourceComment[],
+): Promise<Source> {
   let language = grammars.get(grammar);
   if (!language) {
     if (grammars.size === 0) await Parser.init();
@@ -202,12 +212,16 @@ async function parseTree(source: string, grammar: string): Promise<Source> {
       "preproc_arg",
       "function_definition",
       "method_definition",
+      "block_literal",
       "lambda_expression",
       "function_declaration",
     ];
+    if (rawStrings) types.push("raw_string_literal");
     for (const node of tree.rootNode.descendantsOfType(types)) {
       if (!node) continue;
-      if (node.type === "preproc_arg") {
+      if (node.type === "raw_string_literal") {
+        rawStrings?.push({ start: node.startIndex, end: node.endIndex, text: node.text });
+      } else if (node.type === "preproc_arg") {
         const tokens = /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\/\/[^\n]*|\/\*[\s\S]*?\*\//gu;
         for (const match of node.text.matchAll(tokens)) {
           if (!match[0].startsWith("/")) continue;
@@ -239,8 +253,17 @@ export async function parseSource(source: string, profile: string): Promise<Sour
   if (profile === "cmake") return parseCMake(source);
   if (profile === "rc") return { comments: (await parseTree(source, "c")).comments, callables: [] };
   if (profile === "objcpp") {
-    const objc = await parseTree(source, "objc");
-    const cpp = await parseTree(source, "cpp");
+    const rawStrings: SourceComment[] = [];
+    const cpp = await parseTree(source, "cpp", rawStrings);
+    let objcSource = source;
+    for (const { start, end, text } of rawStrings.reverse()) {
+      objcSource =
+        objcSource.slice(0, start) +
+        '""' +
+        text.slice(2).replace(/[^\n]/g, " ") +
+        objcSource.slice(end);
+    }
+    const objc = await parseTree(objcSource, "objc");
     const definitions = new Map(cpp.callables.map((callable) => [callable.start, callable]));
     for (const callable of objc.callables) {
       if (/^[+-]/u.test(source[callable.start] ?? "") || !definitions.has(callable.start)) {
@@ -290,7 +313,13 @@ async function parseShader(source: string): Promise<Source> {
     )
       continue;
     const args = match[1]?.trim();
-    const parameters = !args || args === "void" ? 0 : args.split(",").length;
+    let parameters = !args || args === "void" ? 0 : 1;
+    let depth = 0;
+    for (const token of args ?? "") {
+      if (token === "<") depth++;
+      if (token === ">" && depth > 0) depth--;
+      if (token === "," && depth === 0) parameters++;
+    }
     callables.push({ start: match.index, parameters, generics: 0 });
   }
   callables.sort((a, b) => a.start - b.start);
