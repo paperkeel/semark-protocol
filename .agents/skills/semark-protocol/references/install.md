@@ -24,7 +24,7 @@ Do not write semantic signatures without user authorization.
 
 1. Inspect the root README, package layout, package manager, and existing TSDoc tools.
 2. Locate each instruction file that the installation must update.
-3. Identify applicable TypeScript files and explicit exclusions.
+3. Identify applicable source files and explicit exclusions.
 4. Record the initial migration scope before you change enforcement.
 5. Add repository-local validation that fits the existing toolchain.
 6. Add a package script or documented command for the Semark check.
@@ -44,7 +44,7 @@ configured Semark command.
 ```markdown
 ## Semark Protocol
 
-Load `semark-protocol` before you add or change TypeScript comments.
+Load `semark-protocol` before you add or change source comments.
 Do not add or keep source comments except Semark file signatures, method signatures,
 and approved directives.
 Update an affected signature in the same change as the documented behavior.
@@ -72,6 +72,25 @@ Do not silently exempt a violation. Do not weaken a canonical format to preserve
 existing comment.
 
 ## Add validation
+
+### Wicked Engine projects
+
+Select the application source directories and build scripts. Exclude third-party
+engine code unless the repository owns those files.
+
+Use a package build that includes `semark-wicked`. To build from source, run
+`pnpm install --frozen-lockfile` and `pnpm run build` in the Semark checkout.
+Run this command from the application root. Replace the example paths with the
+configured source scope.
+
+```bash
+node /path/to/semark-protocol/dist/wicked-cli.js src shaders scripts CMakeLists.txt
+```
+
+For a local package installation, use `pnpm exec semark-wicked` with the same paths.
+Run the command in CI. For mixed projects, also check TypeScript with Oxlint.
+
+### TypeScript projects
 
 If the repository uses Oxlint, configure the GitHub Packages registry for the
 `@paperkeel` scope. Install `@paperkeel/oxlint-plugin-semark`. Load it through

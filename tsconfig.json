@@ -12,6 +12,7 @@
     "rootDir": "src",
     "sourceMap": true,
     "strict": true,
+    "types": ["node", "emscripten"],
     "target": "ES2022",
     "verbatimModuleSyntax": true
   },

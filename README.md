@@ -1,7 +1,7 @@
 # Semark Protocol
 
-Semark is an agent-first documentation protocol for TypeScript repositories. It puts
-concise TSDoc signatures at file and callable boundaries. Descriptive names and local
+Semark is an agent-first documentation protocol for TypeScript and Wicked Engine projects.
+It puts concise signatures at file and callable boundaries. Descriptive names and local
 README files guide discovery without a generated code graph, external knowledge store,
 or agent-specific context system.
 
@@ -15,9 +15,25 @@ Then give your agent this prompt:
 
 ```text
 Use the installed semark-protocol skill to set up Semark Protocol in this repository.
-Apply it to all TypeScript packages. Migrate all applicable files. Add the validation
+Apply it to the selected source directories. Migrate all applicable files. Add the validation
 check to CI. Run all required checks.
 ```
+
+## Wicked Engine
+
+Use `semark-wicked` for C, C++, Objective-C, Objective-C++, HLSL, Lua, Python,
+CMake and Windows resource files. Keep the Oxlint rule for TypeScript.
+
+Build the checker from this checkout with `pnpm install --frozen-lockfile` and
+`pnpm run build`. Pass your own source paths to the command.
+
+```bash
+node dist/wicked-cli.js /path/to/game/src /path/to/game/shaders
+```
+
+See the [installation guide](.agents/skills/semark-protocol/references/install.md)
+for project setup and the [source rules](.agents/skills/semark-protocol/rules/source-scope.md)
+for file extensions and exclusions.
 
 ## How it works
 

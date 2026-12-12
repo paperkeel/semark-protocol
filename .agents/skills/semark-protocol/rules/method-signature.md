@@ -19,6 +19,21 @@ declarations and call signatures that contain no implementation.
 Put the signature immediately before the callable. Put it before callable decorators.
 Do not place other comments between the signature and callable.
 
+## Wicked Engine implementations
+
+Use the markers in [comments.md](comments.md). Document native function bodies,
+constructors, methods, lambdas, shader entry points and helpers. Include Lua
+functions and callbacks, Python functions and CMake functions and macros.
+Resource files need only a file signature.
+
+Put the signature before a template, shader attribute or Python decorator.
+For a function initializer, put it before the assignment or declaration.
+Document explicit parameters in source order. Include Python `self` and omit
+the implicit receiver of a Lua colon method. Use `@typeParam` for template
+parameters. Omit a lone C `void` and Python parameter separators.
+
+## Signature structure
+
 Use this structure and omit sections that do not apply:
 
 ```ts

@@ -109,7 +109,7 @@ function isApplicableTypeScriptFile(filename: string): boolean {
  * @param comment - The block comment to normalize.
  * @returns Comment lines without leading JSDoc markers.
  */
-function getDocLines(comment: Comment): string[] {
+function getDocLines(comment: Pick<Comment, "value">): string[] {
   const lines = comment.value.split(/\r?\n/u).map((line) =>
     line.replace(/^\s*\*\s?/u, "").trimEnd(),
   );
@@ -161,7 +161,7 @@ function getNonemptyLines(lines: readonly string[]): string[] {
  * @param comment - The JSDoc comment to parse.
  * @returns The first parser finding, or null when the syntax is valid.
  */
-function validateTSDocSyntax(comment: Comment): SemarkFinding | null {
+function validateTSDocSyntax(comment: Pick<Comment, "value">): SemarkFinding | null {
   const parserContext = tsdocParser.parseString(`/*${comment.value}*/`);
   const message = parserContext.log.messages[0];
 
@@ -221,7 +221,7 @@ function paragraphExceedsLimits(
  * @param comment - The file signature comment.
  * @returns All structural findings for the signature.
  */
-function validateFileSignature(comment: Comment): SemarkFinding[] {
+export function validateFileSignature(comment: Pick<Comment, "value">): SemarkFinding[] {
   const findings: SemarkFinding[] = [];
   const lines = getDocLines(comment);
   const nonemptyLines = getNonemptyLines(lines);
@@ -383,12 +383,14 @@ function remarksLabelsHaveValidOrder(lines: readonly string[]): boolean {
  * Validates the required method-signature structure and limits.
  *
  * @param comment - The method signature comment.
- * @param callable - The callable that the signature documents.
+ * @param parameterCount - The number of explicit runtime parameters.
+ * @param typeParameterCount - The number of generic parameters.
  * @returns All structural findings for the signature.
  */
-function validateMethodSignature(
-  comment: Comment,
-  callable: ESTree.Function | ESTree.ArrowFunctionExpression,
+export function validateMethodSignature(
+  comment: Pick<Comment, "value">,
+  parameterCount: number,
+  typeParameterCount: number,
 ): SemarkFinding[] {
   const findings: SemarkFinding[] = [];
   const lines = getDocLines(comment);
@@ -455,14 +457,13 @@ function validateMethodSignature(
   }
 
   const parameterTagCount = tags.filter((tag) => tag === "@param").length;
-  if (parameterTagCount !== callable.params.length) {
+  if (parameterTagCount !== parameterCount) {
     findings.push({
       category: "METHOD_SIGNATURE_FORMAT",
       problem: "Document each runtime parameter with one @param tag.",
     });
   }
 
-  const typeParameterCount = callable.typeParameters?.params.length ?? 0;
   const typeParameterTagCount = tags.filter((tag) => tag === "@typeParam").length;
   if (typeParameterTagCount !== typeParameterCount) {
     findings.push({
@@ -585,7 +586,11 @@ function validateCallableRecord(
   }
 
   signatureStarts.add(signature.start);
-  for (const finding of validateMethodSignature(signature, record.callable)) {
+  for (const finding of validateMethodSignature(
+    signature,
+    record.callable.params.length,
+    record.callable.typeParameters?.params.length ?? 0,
+  )) {
     reportFinding(context, signature, finding);
   }
 }

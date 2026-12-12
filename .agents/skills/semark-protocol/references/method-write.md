@@ -16,7 +16,7 @@ Treat their formats and limits as requirements.
 
 ## Write the signature
 
-Document only behavior that matters across the callable boundary. Treat the TypeScript
+Document only behavior that matters across the callable boundary. Treat the source
 declaration as the structural authority.
 
 Use parameter descriptions to explain meaning or constraints. Do not repeat a parameter

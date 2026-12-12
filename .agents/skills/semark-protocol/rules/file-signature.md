@@ -4,6 +4,9 @@ Add one file signature to the start of each applicable file. Put it after an app
 shebang, license header, generated marker, or triple-slash directive. Put it before
 imports, exports, declarations, and executable statements.
 
+For Wicked Engine files, use the markers in [comments.md](comments.md).
+Put the file signature before include guards, shader attributes and CMake commands.
+
 Use this exact structure:
 
 ```ts

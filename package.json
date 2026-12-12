@@ -5,6 +5,9 @@
   "description": "Enforce Semark Protocol signatures and comment rules with Oxlint.",
   "license": "MIT",
   "type": "module",
+  "bin": {
+    "semark-wicked": "./dist/wicked-cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -29,12 +32,16 @@
   },
   "dependencies": {
     "@microsoft/tsdoc": "0.16.0",
-    "@oxlint/plugins": "1.80.0"
+    "@oxlint/plugins": "1.80.0",
+    "@tree-sitter-grammars/tree-sitter-lua": "0.4.1",
+    "tree-sitter-wasms": "0.1.13",
+    "web-tree-sitter": "0.25.10"
   },
   "peerDependencies": {
     "oxlint": ">=1.80.0 <2"
   },
   "devDependencies": {
+    "@types/emscripten": "1.41.6",
     "@types/node": "24.10.1",
     "oxlint": "1.80.0",
     "typescript": "7.0.2"
